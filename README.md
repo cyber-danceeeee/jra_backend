@@ -27,13 +27,7 @@ go test -run '^$' ./...
 
 ## Docker 部署（MySQL 8）
 
-服务器需安装 Docker、Docker Compose、Go（版本与 `go.mod` 一致）、`make` 和 `openssl`。`scripts/jra.sql` 包含账户数据，不随 Git 仓库发布；先把本地文件单独复制到服务器后端项目的 `scripts/jra.sql`。例如在本地电脑执行（替换服务器地址和项目路径）：
-
-```sh
-scp scripts/jra.sql root@SERVER_IP:/root/jra_backend/scripts/jra.sql
-```
-
-然后在服务器项目目录运行：
+服务器需安装 Docker、Docker Compose、Go（版本与 `go.mod` 一致）、`make` 和 `openssl`。`scripts/jra.sql` 随代码仓库提供。在服务器项目目录运行：
 
 ```sh
 make run-docker
@@ -42,7 +36,7 @@ make docker-credentials
 
 首次部署会创建 MySQL 8 容器、`jra` 数据库和 `jra_app` 用户，随机生成应用用户及 root 密码，并把 `scripts/jra.sql` 自动导入空数据卷。密码保存在 `deployments/docker-compose/.env`，不会提交到 Git；`make docker-credentials` 显示宿主机连接信息和容器内后端 DSN。MySQL 只映射到服务器本机 `127.0.0.1:13306`，后端只映射到 `127.0.0.1:8080`。
 
-后续执行 `make run-docker` 会更新后端容器并沿用原有 MySQL 数据卷和密码。Docker 的初始化 SQL 只会在数据卷为空时运行；若要修改现有库，应使用新的迁移脚本，切勿删除数据卷来重复导入。`scripts/jra.sql` 是带用户、会话及余额数据的完整导出，需单独安全地复制到服务器，不能公开提交。查看服务状态：
+后续执行 `make run-docker` 会更新后端容器并沿用原有 MySQL 数据卷和密码。Docker 的初始化 SQL 只会在数据卷为空时运行；若要修改现有库，应使用新的迁移脚本，切勿删除数据卷来重复导入。`scripts/jra.sql` 是带用户、会话及余额数据的完整导出。查看服务状态：
 
 ```sh
 cd deployments/docker-compose
