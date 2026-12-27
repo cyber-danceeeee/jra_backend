@@ -1,0 +1,35 @@
+# Need to package the code first `tar zcf jra.tar.gz $(ls)` and move it to the same directory as Dokerfile
+
+# Compile the go code, you can specify the golang version
+FROM golang:1.27-alpine as build
+COPY . /go/src/jra
+WORKDIR /go/src/jra
+RUN tar zxf jra.tar.gz
+RUN go env -w GOPROXY=https://goproxy.cn,direct
+RUN go mod download
+RUN CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o /jra cmd/jra/main.go
+
+# compressing binary files
+#cd /
+#upx -9 jra
+
+
+# building images with binary
+FROM alpine:latest
+MAINTAINER zhufuyi "g.zhufuyi@gmail.com"
+
+# add curl, used for http service checking, can be installed without it if deployed in k8s
+RUN apk add curl
+
+COPY --from=build /jra /app/jra
+COPY --from=build /go/src/jra/configs/jra.yml /app/configs/jra.yml
+
+# http port
+EXPOSE 8080
+
+
+WORKDIR /app
+
+CMD ["./jra", "-c", "configs/jra.yml"]
+# if you use the Configuration Center, jra.yml is changed to the Configuration Center configuration.
+#CMD ["./jra", "-c", "configs/jra.yml", "-enable-cc"]
