@@ -7,5 +7,7 @@ After=network-online.target docker.service
 Type=oneshot
 WorkingDirectory=/opt/jra_backend/jra_backend
 Environment="PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin"
+Environment="HOME=/root"
+Environment="GOPATH=/root/go"
 ExecStart=/bin/bash /opt/jra_backend/jra_backend/scripts/deploy-server.sh
 TimeoutStartSec=20min
