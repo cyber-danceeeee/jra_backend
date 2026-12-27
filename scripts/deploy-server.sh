@@ -36,7 +36,18 @@ frontend_previous=$(cat "$state_dir/frontend.commit" 2>/dev/null || true)
 if [[ "$backend_commit" != "$backend_previous" ]]; then
     echo "Deploying backend $backend_commit"
     (cd "$backend_dir" && go test ./internal/client ./internal/wallet && make run-docker)
-    curl --fail --silent --show-error http://127.0.0.1:8080/health >/dev/null
+    backend_ready=false
+    for attempt in {1..30}; do
+        if curl --fail --silent --max-time 2 http://127.0.0.1:8080/health >/dev/null; then
+            backend_ready=true
+            break
+        fi
+        sleep 2
+    done
+    if [[ "$backend_ready" != true ]]; then
+        echo "Backend health check did not recover after deployment" >&2
+        exit 1
+    fi
     printf '%s\n' "$backend_commit" > "$state_dir/backend.commit"
 fi
 
