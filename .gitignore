@@ -1,3 +1,5 @@
 .env.local
 .demo-login.local
 cmd/jra/jra
+deployments/docker-compose/.env
+scripts/jra.sql

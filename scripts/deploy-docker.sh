@@ -1,32 +1,40 @@
-#!/bin/bash
+#!/usr/bin/env bash
+set -euo pipefail
 
-dockerComposeFilePath="deployments/docker-compose"
+cd "$(dirname "$0")/.."
 
-function checkResult() {
-    result=$1
-    if [ ${result} -ne 0 ]; then
-        exit ${result}
-    fi
-}
-
-mkdir -p ${dockerComposeFilePath}/configs
-if [ ! -f "${dockerComposeFilePath}/configs/jra.yml" ];then
-  cp configs/jra.yml ${dockerComposeFilePath}/configs
+if [[ ! -s scripts/jra.sql ]]; then
+  echo "Missing scripts/jra.sql. Copy the MySQL 8 dump here before deployment." >&2
+  exit 1
 fi
 
-# shellcheck disable=SC2164
-cd ${dockerComposeFilePath}
+compose_dir=deployments/docker-compose
+env_file="$compose_dir/.env"
+if [[ ! -f "$env_file" ]]; then
+  umask 077
+  if ! command -v openssl >/dev/null 2>&1; then
+    echo "openssl is required to generate database passwords." >&2
+    exit 1
+  fi
+  cat > "$env_file" <<EOF
+MYSQL_DATABASE=jra
+MYSQL_USER=jra_app
+MYSQL_PASSWORD=$(openssl rand -hex 24)
+MYSQL_ROOT_PASSWORD=$(openssl rand -hex 24)
+EOF
+  echo "Created $env_file with new MySQL credentials."
+fi
 
-docker-compose down
-checkResult $?
+if docker compose version >/dev/null 2>&1; then
+  compose=(docker compose)
+elif command -v docker-compose >/dev/null 2>&1; then
+  compose=(docker-compose)
+else
+  echo "Docker Compose is required." >&2
+  exit 1
+fi
 
-docker-compose up -d
-checkResult $?
-
-colorCyan='\033[1;36m'
-highBright='\033[1m'
-markEnd='\033[0m'
-
-echo ""
-echo -e "run service successfully, if you want to stop the service, go into the ${highBright}${dockerComposeFilePath}${markEnd} directory and execute the command ${colorCyan}docker-compose down${markEnd}."
-echo ""
+cd "$compose_dir"
+"${compose[@]}" config --quiet
+"${compose[@]}" up -d --remove-orphans
+echo "Deployment started. Run 'make docker-credentials' from the backend directory to view the MySQL credentials."

@@ -42,10 +42,10 @@ docs:
 
 
 .PHONY: build
-# Build jra for linux amd64 binary
+# Build a Linux binary for the current machine architecture (override with GOARCH if needed)
 build:
 	@echo "building 'jra', linux binary file will output to 'cmd/jra'"
-	@cd cmd/jra && CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build
+	@cd cmd/jra && CGO_ENABLED=0 GOOS=linux GOARCH=$${GOARCH:-$$(go env GOARCH)} go build
 
 
 .PHONY: run
@@ -69,9 +69,14 @@ run-nohup:
 
 
 .PHONY: run-docker
-# Deploy service in local docker, if you want to update the service, run the make run-docker command again
+# Build the backend image, start MySQL 8, import scripts/jra.sql on first startup, and run the backend
 run-docker: image-build-local
 	@bash scripts/deploy-docker.sh
+
+.PHONY: docker-credentials
+# Show the generated MySQL login details for the Docker deployment
+docker-credentials:
+	@bash scripts/docker-credentials.sh
 
 
 .PHONY: binary-package
