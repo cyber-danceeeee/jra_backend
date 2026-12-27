@@ -1,0 +1,10 @@
+[Unit]
+Description=Build and deploy JRA frontend and backend from main branches
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/jra_backend/jra_backend
+ExecStart=/bin/bash /opt/jra_backend/jra_backend/scripts/deploy-server.sh
+TimeoutStartSec=20min

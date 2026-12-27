@@ -43,3 +43,9 @@ cd deployments/docker-compose
 docker compose ps
 docker compose logs -f mysql jra
 ```
+
+## 服务器站点与自动部署
+
+服务器使用宝塔现有的 `jra.tophone.cc` HTTPS 站点，站点目录为 `/www/wwwroot/jra.tophone.cc`。将 `deployments/nginx/jra.tophone.cc.proxy.conf` 放到 `/www/server/panel/vhost/nginx/extension/jra.tophone.cc/` 后，Nginx 会把 `/api/v1/` 和三个投注 CGI 的 POST 请求转发到本机 `127.0.0.1:8080`。CGI 的 GET 请求仍由 React 处理。修改后执行 `nginx -t && systemctl reload nginx`。
+
+自动部署脚本 `scripts/deploy-server.sh` 每次检查前后端 `main` 分支。发现新提交时，它分别运行测试和构建，更新后端 Docker 容器，或将前端 `dist/` 同步到站点目录。服务器上的 `deployments/systemd/jra-deploy.service` 与 `.timer` 每两分钟触发检查；日志可用 `journalctl -u jra-deploy.service` 查看。脚本保留站点目录中不属于构建产物的文件，数据库卷也不会因前端部署而重建。
