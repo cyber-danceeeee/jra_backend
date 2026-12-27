@@ -27,7 +27,13 @@ go test -run '^$' ./...
 
 ## Docker 部署（MySQL 8）
 
-服务器需安装 Docker、Docker Compose、Go（版本与 `go.mod` 一致）、`make` 和 `openssl`。在服务器的后端项目目录放入 `scripts/jra.sql`，然后运行：
+服务器需安装 Docker、Docker Compose、Go（版本与 `go.mod` 一致）、`make` 和 `openssl`。`scripts/jra.sql` 包含账户数据，不随 Git 仓库发布；先把本地文件单独复制到服务器后端项目的 `scripts/jra.sql`。例如在本地电脑执行（替换服务器地址和项目路径）：
+
+```sh
+scp scripts/jra.sql root@SERVER_IP:/root/jra_backend/scripts/jra.sql
+```
+
+然后在服务器项目目录运行：
 
 ```sh
 make run-docker

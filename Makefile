@@ -70,7 +70,9 @@ run-nohup:
 
 .PHONY: run-docker
 # Build the backend image, start MySQL 8, import scripts/jra.sql on first startup, and run the backend
-run-docker: image-build-local
+run-docker:
+	@test -s scripts/jra.sql || { echo "Missing scripts/jra.sql; copy it to this server before running make run-docker" >&2; exit 1; }
+	@$(MAKE) image-build-local
 	@bash scripts/deploy-docker.sh
 
 .PHONY: docker-credentials
