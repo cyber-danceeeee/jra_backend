@@ -21,6 +21,7 @@ func siteStatus(c *gin.Context) {
 		return
 	}
 	c.Header("Cache-Control", "no-store")
+	c.Header("X-JRA-Config-Source", "nacos")
 	c.JSON(http.StatusOK, gin.H{"maintenanceEnabled": enabled})
 }
 
