@@ -1,6 +1,7 @@
 package client
 
 import (
+	"fmt"
 	"net/http"
 	"time"
 
@@ -65,23 +66,39 @@ func inquiry(c *gin.Context) {
 	for _, order := range orders {
 		var lines []struct {
 			CombinationKey string
+			BetTypeCode    string
+			Venue          string
+			RaceNumber     uint8
 			StakeYen       int
+			RefundAmount   uint64
 		}
-		if err := db(c).Raw("SELECT combination_key, stake_yen FROM jra_bet_order_lines WHERE order_id = ? AND deleted_at IS NULL ORDER BY line_number", order.ID).Scan(&lines).Error; err != nil {
+		if err := db(c).Raw(`SELECT l.combination_key,COALESCE(l.bet_type_code,'') bet_type_code,COALESCE(v.name,'') venue,COALESCE(r.race_number,0) race_number,l.stake_yen, COALESCE(s.payout_yen,0) refund_amount
+			FROM jra_bet_order_lines l LEFT JOIN jra_bet_settlements s ON s.order_line_id=l.id AND s.deleted_at IS NULL
+			LEFT JOIN jra_races r ON r.id=l.race_id LEFT JOIN jra_meetings m ON m.id=r.meeting_id LEFT JOIN jra_venues v ON v.id=m.venue_id
+			WHERE l.order_id = ? AND l.deleted_at IS NULL ORDER BY l.line_number`, order.ID).Scan(&lines).Error; err != nil {
 			c.JSON(http.StatusInternalServerError, gin.H{"error": "inquiry unavailable"})
 			return
 		}
 		entries := make([]any, 0, len(lines))
+		var orderRefund uint64
 		for _, line := range lines {
-			entries = append(entries, map[string]any{"race": "中山（日）11R", "betType": "複勝", "combination": line.CombinationKey, "amount": line.StakeYen, "refundAmount": 0})
+			orderRefund += line.RefundAmount
+			betTypes := map[string]string{"1": "単勝", "2": "複勝", "3": "枠連", "4": "馬連", "5": "ワイド", "6": "馬単", "7": "３連複", "8": "３連単"}
+			entries = append(entries, map[string]any{"race": line.Venue + " " + fmt.Sprintf("%dR", line.RaceNumber), "betType": betTypes[line.BetTypeCode], "combination": line.CombinationKey, "amount": line.StakeYen, "refundAmount": line.RefundAmount})
 		}
 		clock := order.SubmittedAt.In(jst)
+		venue := ""
+		raceNumber := uint8(0)
+		if len(lines) > 0 {
+			venue = lines[0].Venue
+			raceNumber = lines[0].RaceNumber
+		}
 		record := map[string]any{
 			"id": "local-" + order.ReceiptNumber, "receiptNumber": order.ReceiptNumber,
 			"date": clock.Format("2006-01-02"), "time": clock.Format("15:04"),
-			"category": "JRA", "venue": "中山", "raceNumber": 11,
+			"category": "JRA", "venue": venue, "raceNumber": raceNumber,
 			"entries": entries, "count": len(entries), "purchaseAmount": order.TotalYen,
-			"totalAmount": order.TotalYen, "refundAmount": 0, "localDemo": true,
+			"totalAmount": order.TotalYen, "refundAmount": orderRefund, "localDemo": true,
 		}
 		if latest == nil {
 			latest = record

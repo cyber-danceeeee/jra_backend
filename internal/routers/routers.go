@@ -15,6 +15,7 @@ import (
 	"github.com/go-dev-frame/sponge/pkg/gin/prof"
 	"github.com/go-dev-frame/sponge/pkg/logger"
 
+	"jra/internal/admin"
 	"jra/internal/client"
 	"jra/internal/config"
 )
@@ -97,7 +98,7 @@ func NewRouter() *gin.Engine {
 	client.RegisterSourceStages(r)
 
 	// The generated table CRUD routes do not model the frontend business flow.
-	registerRouters(r, "/api/v1", []func(*gin.RouterGroup){client.Register})
+	registerRouters(r, "/api/v1", []func(*gin.RouterGroup){client.Register, admin.Register})
 	// if you have other group routes you can add them here
 	// example:
 	//    registerRouters(r, "/api/v2", apiV2RouteFns, middleware.Auth())

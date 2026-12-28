@@ -57,6 +57,14 @@ run:
 demo-user:
 	@bash scripts/create-demo-user.sh
 
+.PHONY: migrate-admin
+migrate-admin:
+	@set -a; test ! -f .env.local || . ./.env.local; set +a; go run ./cmd/migrate-admin
+
+.PHONY: create-admin
+create-admin:
+	@set -a; test ! -f .env.local || . ./.env.local; set +a; go run ./cmd/create-admin
+
 .PHONY: wallet-adjust
 wallet-adjust:
 	@bash scripts/wallet-adjust.sh $(DIRECTION) $(AMOUNT)

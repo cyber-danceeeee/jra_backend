@@ -14,6 +14,8 @@ func Register(group *gin.RouterGroup) {
 	client.GET("/catalog", catalog)
 	client.GET("/wallet", walletBalance)
 	client.GET("/wallet/movements", walletMovements)
+	client.POST("/deposits", createDeposit)
+	client.GET("/deposits", clientDeposits)
 	client.POST("/odds/query", oddsQuery)
 	client.POST("/bets/regular/quote", quoteRegular)
 	client.POST("/bets/regular/submit", submitRegular)

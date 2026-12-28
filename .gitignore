@@ -1,4 +1,5 @@
 .env.local
 .demo-login.local
+.admin-login.local
 cmd/jra/jra
 deployments/docker-compose/.env

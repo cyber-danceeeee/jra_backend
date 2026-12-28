@@ -12,5 +12,5 @@ jobs:
       - uses: actions/setup-go@v5
         with:
           go-version-file: go.mod
-      - run: go test ./internal/client ./internal/wallet
+      - run: go test ./internal/admin ./internal/client ./internal/wallet
       - run: go build -o /tmp/jra ./cmd/jra
