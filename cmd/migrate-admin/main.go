@@ -1,19 +1,21 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
 
 	"github.com/go-sql-driver/mysql"
+	"jra/internal/nacosconfig"
 )
 
 func main() {
-	dsn := os.Getenv("JRA_DB_DSN")
-	if dsn == "" {
-		panic("set JRA_DB_DSN")
+	nacosCfg, err := nacosconfig.LoadFromEnv(context.Background())
+	if err != nil {
+		panic(err)
 	}
-	cfg, err := mysql.ParseDSN(dsn)
+	cfg, err := mysql.ParseDSN(nacosCfg.Database.Mysql.Dsn)
 	if err != nil {
 		panic(err)
 	}

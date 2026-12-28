@@ -19,7 +19,23 @@ spec:
           image: /jra/jra:latest
           # If using a local image, use Never, default is Always
           #imagePullPolicy: Never
-          command: ["./jra", "-c", "/app/configs/jra.yml"]
+          command: ["./jra"]
+          env:
+            - name: JRA_NACOS_ADDR
+              value: "124.156.135.163:8848"
+            - name: JRA_NACOS_USERNAME
+              value: "nacos"
+            - name: JRA_NACOS_DATA_ID
+              value: "jra"
+            - name: JRA_NACOS_GROUP
+              value: "DEFAULT_GROUP"
+            - name: JRA_NACOS_NAMESPACE
+              value: "public"
+            - name: JRA_NACOS_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: jra-nacos-bootstrap
+                  key: password
           resources:
             requests:
               cpu: 10m
@@ -28,9 +44,6 @@ spec:
               cpu: 1000m
               memory: 1000Mi
           volumeMounts:
-            - name: jra-vl
-              mountPath: /app/configs/
-              readOnly: true
             - name: host-timezone
               mountPath: /etc/localtime
               readOnly: true
@@ -64,9 +77,6 @@ spec:
       imagePullSecrets:
         - name: docker-auth-secret
       volumes:
-        - name: jra-vl
-          configMap:
-            name: jra-config
         - name: host-timezone
           hostPath:
             path: /etc/localtime

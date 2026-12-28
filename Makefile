@@ -49,9 +49,9 @@ build:
 
 
 .PHONY: run
-# Build and run service, you can specify the configuration file, e.g. make run Config=configs/dev.yml
+# Build and run service with configuration loaded from Nacos
 run:
-	@bash scripts/run.sh $(Config)
+	@bash scripts/run.sh
 
 .PHONY: demo-user
 demo-user:
@@ -71,9 +71,9 @@ wallet-adjust:
 
 
 .PHONY: run-nohup
-# Run service with nohup in local, you can specify the configuration file, e.g. make run-nohup Config=configs/dev.yml, if you want to stop the server, pass the parameter stop, e.g. make run-nohup CMD=stop
+# Run service with nohup using Nacos configuration; pass CMD=stop to stop it
 run-nohup:
-	@bash scripts/run-nohup.sh $(Config) $(CMD)
+	@bash scripts/run-nohup.sh $(if $(CMD),$(CMD),start)
 
 
 .PHONY: run-docker

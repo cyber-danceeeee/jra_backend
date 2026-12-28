@@ -29,7 +29,12 @@ services:
       mysql:
         condition: service_healthy
     environment:
-      JRA_DB_DSN: "${MYSQL_USER}:${MYSQL_PASSWORD}@(mysql:3306)/${MYSQL_DATABASE}?parseTime=true&loc=Local&charset=utf8mb4"
+      JRA_NACOS_ADDR: "${NACOS_ADDR:?Set NACOS_ADDR in deployments/docker-compose/.env}"
+      JRA_NACOS_USERNAME: "${NACOS_USERNAME:?Set NACOS_USERNAME in deployments/docker-compose/.env}"
+      JRA_NACOS_PASSWORD: "${NACOS_PASSWORD:?Set NACOS_PASSWORD in deployments/docker-compose/.env}"
+      JRA_NACOS_DATA_ID: "${NACOS_DATA_ID:?Set NACOS_DATA_ID in deployments/docker-compose/.env}"
+      JRA_NACOS_GROUP: "${NACOS_GROUP:?Set NACOS_GROUP in deployments/docker-compose/.env}"
+      JRA_NACOS_NAMESPACE: "${NACOS_NAMESPACE:?Set NACOS_NAMESPACE in deployments/docker-compose/.env}"
     ports:
       - "127.0.0.1:8080:8080"
     healthcheck:

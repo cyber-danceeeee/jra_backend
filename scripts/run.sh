@@ -10,8 +10,6 @@ fi
 
 binaryFile="cmd/${serverName}/${serverName}"
 
-configFile=$1
-
 osType=$(uname -s)
 if [ "${osType%%_*}"x = "MINGW64"x ];then
     binaryFile="${binaryFile}.exe"
@@ -35,9 +33,5 @@ checkResult $?
 
 trap 'exit 0' SIGINT
 
-# running server
-if test -f "$configFile"; then
-    ./${binaryFile} -c $configFile
-else
-    ./${binaryFile}
-fi
+# Configuration is loaded from Nacos when the binary starts.
+./${binaryFile}

@@ -6,7 +6,7 @@
 
 ## 已存在的資料庫
 
-在後端目錄執行（`.env.local` 中的 `JRA_DB_DSN` 必須指向要遷移的 MySQL 8 資料庫）：
+在後端目錄執行（先設定 Nacos 連線資訊；資料庫 DSN 從 Nacos 的 `public / DEFAULT_GROUP / jra` 讀取）：
 
 ```sh
 make migrate-admin

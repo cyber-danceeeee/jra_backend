@@ -4,31 +4,27 @@
 package initial
 
 import (
+	"context"
 	"flag"
-	"os"
 	"strconv"
 
 	"github.com/go-dev-frame/sponge/pkg/logger"
 	"github.com/go-dev-frame/sponge/pkg/stat"
 	"github.com/go-dev-frame/sponge/pkg/tracer"
 
-	"jra/configs"
 	"jra/internal/config"
 	"jra/internal/database"
+	"jra/internal/nacosconfig"
 )
 
 var (
-	version    string
-	configFile string
+	version string
 )
 
 // InitApp initial app configuration
 func InitApp() {
 	initConfig()
 	cfg := config.Get()
-	if dsn := os.Getenv("JRA_DB_DSN"); dsn != "" {
-		cfg.Database.Mysql.Dsn = dsn
-	}
 
 	// initializing log
 	_, err := logger.Init(
@@ -82,23 +78,18 @@ func InitApp() {
 
 func initConfig() {
 	flag.StringVar(&version, "version", "", "service Version Number")
-	flag.StringVar(&configFile, "c", "", "configuration file")
 	flag.Parse()
-
-	getConfigFromLocal()
+	opts, err := nacosconfig.FromEnv()
+	if err != nil {
+		panic("init config error: " + err.Error())
+	}
+	cfg, err := nacosconfig.Load(context.Background(), opts)
+	if err != nil {
+		panic("init config error: " + err.Error())
+	}
+	config.Set(cfg)
 
 	if version != "" {
 		config.Get().App.Version = version
-	}
-}
-
-// get configuration from local configuration file
-func getConfigFromLocal() {
-	if configFile == "" {
-		configFile = configs.Location("jra.yml")
-	}
-	err := config.Init(configFile)
-	if err != nil {
-		panic("init config error: " + err.Error())
 	}
 }

@@ -22,7 +22,6 @@ MAINTAINER zhufuyi "g.zhufuyi@gmail.com"
 RUN apk add curl
 
 COPY --from=build /jra /app/jra
-COPY --from=build /go/src/jra/configs/jra.yml /app/configs/jra.yml
 
 # http port
 EXPOSE 8080
@@ -30,6 +29,4 @@ EXPOSE 8080
 
 WORKDIR /app
 
-CMD ["./jra", "-c", "configs/jra.yml"]
-# if you use the Configuration Center, jra.yml is changed to the Configuration Center configuration.
-#CMD ["./jra", "-c", "configs/jra.yml", "-enable-cc"]
+CMD ["./jra"]

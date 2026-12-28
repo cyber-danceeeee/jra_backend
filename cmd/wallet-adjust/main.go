@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"flag"
@@ -10,6 +11,7 @@ import (
 
 	"gorm.io/driver/mysql"
 	"gorm.io/gorm"
+	"jra/internal/nacosconfig"
 	"jra/internal/wallet"
 )
 
@@ -40,11 +42,11 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-	dsn := os.Getenv("JRA_DB_DSN")
-	if dsn == "" {
-		panic("set JRA_DB_DSN")
+	cfg, err := nacosconfig.LoadFromEnv(context.Background())
+	if err != nil {
+		panic(err)
 	}
-	db, err := gorm.Open(mysql.Open(dsn), &gorm.Config{})
+	db, err := gorm.Open(mysql.Open(cfg.Database.Mysql.Dsn), &gorm.Config{})
 	if err != nil {
 		panic(err)
 	}

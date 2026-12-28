@@ -1,6 +1,7 @@
 package main
 
 import (
+	"context"
 	"crypto/rand"
 	"database/sql"
 	"fmt"
@@ -9,6 +10,7 @@ import (
 
 	_ "github.com/go-sql-driver/mysql"
 	"golang.org/x/crypto/bcrypt"
+	"jra/internal/nacosconfig"
 )
 
 func digits(count int) (string, error) {
@@ -27,11 +29,11 @@ func main() {
 		fmt.Println("Demo login already exists in .demo-login.local")
 		return
 	}
-	dsn := os.Getenv("JRA_DB_DSN")
-	if dsn == "" {
-		panic("set JRA_DB_DSN in .env.local")
+	cfg, err := nacosconfig.LoadFromEnv(context.Background())
+	if err != nil {
+		panic(err)
 	}
-	db, err := sql.Open("mysql", dsn)
+	db, err := sql.Open("mysql", cfg.Database.Mysql.Dsn)
 	if err != nil {
 		panic(err)
 	}

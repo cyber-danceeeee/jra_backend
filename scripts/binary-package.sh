@@ -2,7 +2,7 @@
 
 serviceName="jra"
 
-mkdir -p ${serviceName}-binary/configs
+mkdir -p ${serviceName}-binary
 
 cp -f deployments/binary/run.sh ${serviceName}-binary
 chmod +x ${serviceName}-binary/run.sh
@@ -11,8 +11,6 @@ cp -f deployments/binary/deploy.sh ${serviceName}-binary
 chmod +x ${serviceName}-binary/deploy.sh
 
 cp -f cmd/${serviceName}/${serviceName} ${serviceName}-binary
-cp -f configs/${serviceName}.yml ${serviceName}-binary/configs
-cp -f configs/${serviceName}_cc.yml ${serviceName}-binary/configs
 
 # compressing binary file
 #upx -9 ${serviceName}

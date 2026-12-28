@@ -1,26 +1,31 @@
 package main
 
 import (
+	"context"
 	"database/sql"
 	"fmt"
 	"os"
 
 	_ "github.com/go-sql-driver/mysql"
 	"golang.org/x/crypto/bcrypt"
+	"jra/internal/nacosconfig"
 )
 
 func main() {
-	dsn := os.Getenv("JRA_DB_DSN")
 	username := os.Getenv("JRA_ADMIN_USERNAME")
 	password := os.Getenv("JRA_ADMIN_PASSWORD")
-	if dsn == "" || username == "" || len(password) < 12 {
-		panic("set JRA_DB_DSN, JRA_ADMIN_USERNAME and JRA_ADMIN_PASSWORD (at least 12 characters)")
+	if username == "" || len(password) < 12 {
+		panic("set JRA_ADMIN_USERNAME and JRA_ADMIN_PASSWORD (at least 12 characters)")
+	}
+	cfg, err := nacosconfig.LoadFromEnv(context.Background())
+	if err != nil {
+		panic(err)
 	}
 	hash, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
 	if err != nil {
 		panic(err)
 	}
-	db, err := sql.Open("mysql", dsn)
+	db, err := sql.Open("mysql", cfg.Database.Mysql.Dsn)
 	if err != nil {
 		panic(err)
 	}

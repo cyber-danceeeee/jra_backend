@@ -1,7 +1,7 @@
 #!/bin/bash
 
 serviceName="jra"
-cmdStr="./${serviceName} -c configs/${serviceName}.yml"
+cmdStr="./${serviceName}"
 
 chmod +x ./${serviceName}
 

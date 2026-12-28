@@ -25,6 +25,25 @@ EOF
   echo "Created $env_file with new MySQL credentials."
 fi
 
+# Existing deployments already have MySQL credentials. Add only missing Nacos
+# bootstrap fields to their private .env; never replace operator changes.
+append_env_default() {
+  local key="$1" value="$2"
+  if ! grep -q "^${key}=" "$env_file"; then
+    printf '%s=%s\n' "$key" "$value" >> "$env_file"
+  fi
+}
+append_env_default NACOS_ADDR 124.156.135.163:8848
+append_env_default NACOS_USERNAME nacos
+append_env_default NACOS_PASSWORD ''
+append_env_default NACOS_DATA_ID jra
+append_env_default NACOS_GROUP DEFAULT_GROUP
+append_env_default NACOS_NAMESPACE public
+if [[ -z "${NACOS_PASSWORD:-}" ]] && ! grep -Eq '^NACOS_PASSWORD=.+$' "$env_file"; then
+  echo "Set NACOS_PASSWORD in $env_file before deployment." >&2
+  exit 1
+fi
+
 if docker compose version >/dev/null 2>&1; then
   compose=(docker compose)
 elif command -v docker-compose >/dev/null 2>&1; then

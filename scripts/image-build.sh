@@ -26,12 +26,8 @@ IMAGE_NAME_TAG="${REPO_HOST}/${IMAGE_NAME}:${TAG}"
 
 # binary executable files
 BIN_FILE="cmd/${serverName}/${serverName}"
-# configuration file directory
-CONFIG_PATH="configs"
-
 CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -o ${BIN_FILE} cmd/${serverName}/*.go
 mv -f ${BIN_FILE} ${DOCKERFILE_PATH}
-mkdir -p ${DOCKERFILE_PATH}/${CONFIG_PATH} && cp -f ${CONFIG_PATH}/${serverName}.yml ${DOCKERFILE_PATH}/${CONFIG_PATH}
 
 # compressing binary file
 #cd ${DOCKERFILE_PATH}
@@ -46,9 +42,6 @@ if [ -f "${DOCKERFILE_PATH}/${serverName}" ]; then
     rm -f ${DOCKERFILE_PATH}/${serverName}
 fi
 
-if [ -d "${DOCKERFILE_PATH}/configs" ]; then
-    rm -rf ${DOCKERFILE_PATH}/configs
-fi
 
 # delete none image
 noneImages=$(docker images | grep "${IMAGE_NAME}" | grep "<none>" | awk '{print $3}')

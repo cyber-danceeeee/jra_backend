@@ -6,7 +6,6 @@
 serverName="jra"
 cmdStr="cmd/${serverName}/${serverName}"
 mainGoFile="cmd/${serverName}/main.go"
-configFile=""
 
 function checkResult() {
     result=$1
@@ -57,11 +56,7 @@ function startService() {
 
     # running server, append log to file
     echo "Starting ${NAME} service..."
-    if [ -n "${configFile}" ] && [ -f "${configFile}" ]; then
-        nohup ${cmdStr} -c ${configFile} >> ${NAME}.log 2>&1 &
-    else
-        nohup ${cmdStr} >> ${NAME}.log 2>&1 &
-    fi
+    nohup ${cmdStr} >> ${NAME}.log 2>&1 &
 
     # Get the PID of the last background process
     local pid=$!
@@ -107,29 +102,22 @@ function statusService() {
 }
 
 function showUsage() {
-    echo "Usage: $0 {start|stop|restart|status} [config]"
+    echo "Usage: $0 {start|stop|restart|status}"
     echo "  start      Start the service"
     echo "  stop       Stop the service"
     echo "  restart    Restart the service"
     echo "  status     Show service status"
-    echo "  config     Optional configuration file path"
 }
 
 # Main script logic
 case "$1" in
     start)
-        if [ -n "$2" ]; then
-            configFile=$2
-        fi
         startService ${serverName}
         ;;
     stop)
         stopService ${serverName}
         ;;
     restart)
-        if [ -n "$2" ]; then
-            configFile=$2
-        fi
         restartService ${serverName}
         ;;
     status)
