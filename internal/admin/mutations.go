@@ -352,7 +352,38 @@ func rejectDeposit(c *gin.Context) {
 	c.JSON(200, gin.H{"id": id})
 }
 
-var errNoRacingChannels = errors.New("at least one racing channel must remain enabled")
+var errInvalidRacingChannels = errors.New("exactly one racing channel must remain enabled")
+
+func selectRacingChannel(central, local bool, requestedCentral, requestedLocal *bool) (bool, bool, error) {
+	if requestedCentral != nil && requestedLocal != nil {
+		if *requestedCentral == *requestedLocal {
+			return false, false, errInvalidRacingChannels
+		}
+		return *requestedCentral, *requestedLocal, nil
+	}
+	if requestedCentral != nil {
+		if *requestedCentral {
+			return true, false, nil
+		}
+		if local {
+			return false, true, nil
+		}
+		return false, false, errInvalidRacingChannels
+	}
+	if requestedLocal != nil {
+		if *requestedLocal {
+			return false, true, nil
+		}
+		if central {
+			return true, false, nil
+		}
+		return false, false, errInvalidRacingChannels
+	}
+	if central == local {
+		return false, false, errInvalidRacingChannels
+	}
+	return central, local, nil
+}
 
 func updateSettings(c *gin.Context) {
 	var input struct {
@@ -376,15 +407,11 @@ func updateSettings(c *gin.Context) {
 		if input.MaintenanceEnabled != nil {
 			updated.MaintenanceEnabled = *input.MaintenanceEnabled
 		}
-		if input.CentralEnabled != nil {
-			updated.CentralEnabled = *input.CentralEnabled
+		central, local, err := selectRacingChannel(updated.CentralEnabled, updated.LocalEnabled, input.CentralEnabled, input.LocalEnabled)
+		if err != nil {
+			return err
 		}
-		if input.LocalEnabled != nil {
-			updated.LocalEnabled = *input.LocalEnabled
-		}
-		if !updated.CentralEnabled && !updated.LocalEnabled {
-			return errNoRacingChannels
-		}
+		updated.CentralEnabled, updated.LocalEnabled = central, local
 		if err := tx.Exec("UPDATE jra_site_settings SET maintenance_enabled=? WHERE id=1 AND deleted_at IS NULL", updated.MaintenanceEnabled).Error; err != nil {
 			return err
 		}
@@ -395,8 +422,8 @@ func updateSettings(c *gin.Context) {
 		return auditAction(tx, adminID(c), "settings.update", "site", 1, string(detail))
 	})
 	if err != nil {
-		if errors.Is(err, errNoRacingChannels) {
-			fail(c, 400, "至少須開啟一種賽事")
+		if errors.Is(err, errInvalidRacingChannels) {
+			fail(c, 400, "中央競馬與地方競馬必須擇一開啟")
 		} else {
 			fail(c, http.StatusInternalServerError, "無法儲存設定")
 		}

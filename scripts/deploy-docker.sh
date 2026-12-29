@@ -71,5 +71,6 @@ fi
 "${compose[@]}" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < ../../database/007_admin.sql
 "${compose[@]}" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < ../../database/008_racing_channels.sql
 "${compose[@]}" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < ../../database/009_regional_demo.sql
+"${compose[@]}" exec -T mysql sh -c 'MYSQL_PWD="$MYSQL_PASSWORD" exec mysql -u "$MYSQL_USER" "$MYSQL_DATABASE"' < ../../database/010_racing_channel_exclusive.sql
 "${compose[@]}" up -d --remove-orphans
 echo "Deployment started. Run 'make docker-credentials' from the backend directory to view the MySQL credentials."
