@@ -236,8 +236,10 @@ func races(c *gin.Context) {
 func settings(c *gin.Context) {
 	var row struct {
 		MaintenanceEnabled bool `json:"maintenanceEnabled"`
+		CentralEnabled     bool `json:"centralEnabled"`
+		LocalEnabled       bool `json:"localEnabled"`
 	}
-	if err := db(c).Raw("SELECT maintenance_enabled FROM jra_site_settings WHERE id=1 AND deleted_at IS NULL").Scan(&row).Error; err != nil {
+	if err := db(c).Raw("SELECT s.maintenance_enabled, r.central_enabled, r.local_enabled FROM jra_site_settings s JOIN jra_racing_channels r ON r.id=1 AND r.deleted_at IS NULL WHERE s.id=1 AND s.deleted_at IS NULL").Scan(&row).Error; err != nil {
 		fail(c, 500, "無法讀取設定")
 		return
 	}

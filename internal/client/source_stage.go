@@ -33,7 +33,7 @@ func sourceSlot(stage, key string) (bet bool, valid bool) {
 func RegisterSourceStages(router *gin.Engine) {
 	for _, stage := range []string{"741", "771", "762"} {
 		stage := stage
-		router.POST("/sp/pw_"+stage+"_i.cgi", RequireSession(), requireSiteAvailable(), func(c *gin.Context) {
+		router.POST("/sp/pw_"+stage+"_i.cgi", RequireSession(), requireSiteAvailable(), requireCentralBetting(), func(c *gin.Context) {
 			captureSourceStage(c, stage)
 		})
 	}

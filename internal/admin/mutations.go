@@ -352,24 +352,55 @@ func rejectDeposit(c *gin.Context) {
 	c.JSON(200, gin.H{"id": id})
 }
 
+var errNoRacingChannels = errors.New("at least one racing channel must remain enabled")
+
 func updateSettings(c *gin.Context) {
 	var input struct {
 		MaintenanceEnabled *bool `json:"maintenanceEnabled"`
+		CentralEnabled     *bool `json:"centralEnabled"`
+		LocalEnabled       *bool `json:"localEnabled"`
 	}
-	if c.ShouldBindJSON(&input) != nil || input.MaintenanceEnabled == nil {
+	if c.ShouldBindJSON(&input) != nil || (input.MaintenanceEnabled == nil && input.CentralEnabled == nil && input.LocalEnabled == nil) {
 		fail(c, 400, "設定資料無效")
 		return
 	}
+	var updated struct {
+		MaintenanceEnabled bool `json:"maintenanceEnabled"`
+		CentralEnabled     bool `json:"centralEnabled"`
+		LocalEnabled       bool `json:"localEnabled"`
+	}
 	err := db(c).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Exec("UPDATE jra_site_settings SET maintenance_enabled=? WHERE id=1 AND deleted_at IS NULL", *input.MaintenanceEnabled).Error; err != nil {
+		if err := tx.Raw("SELECT s.maintenance_enabled, r.central_enabled, r.local_enabled FROM jra_site_settings s JOIN jra_racing_channels r ON r.id=1 AND r.deleted_at IS NULL WHERE s.id=1 AND s.deleted_at IS NULL FOR UPDATE").Scan(&updated).Error; err != nil {
+			return err
+		}
+		if input.MaintenanceEnabled != nil {
+			updated.MaintenanceEnabled = *input.MaintenanceEnabled
+		}
+		if input.CentralEnabled != nil {
+			updated.CentralEnabled = *input.CentralEnabled
+		}
+		if input.LocalEnabled != nil {
+			updated.LocalEnabled = *input.LocalEnabled
+		}
+		if !updated.CentralEnabled && !updated.LocalEnabled {
+			return errNoRacingChannels
+		}
+		if err := tx.Exec("UPDATE jra_site_settings SET maintenance_enabled=? WHERE id=1 AND deleted_at IS NULL", updated.MaintenanceEnabled).Error; err != nil {
+			return err
+		}
+		if err := tx.Exec("UPDATE jra_racing_channels SET central_enabled=?, local_enabled=? WHERE id=1 AND deleted_at IS NULL", updated.CentralEnabled, updated.LocalEnabled).Error; err != nil {
 			return err
 		}
 		detail, _ := json.Marshal(input)
 		return auditAction(tx, adminID(c), "settings.update", "site", 1, string(detail))
 	})
 	if err != nil {
-		fail(c, http.StatusInternalServerError, "無法儲存設定")
+		if errors.Is(err, errNoRacingChannels) {
+			fail(c, 400, "至少須開啟一種賽事")
+		} else {
+			fail(c, http.StatusInternalServerError, "無法儲存設定")
+		}
 		return
 	}
-	c.JSON(200, gin.H{"maintenanceEnabled": *input.MaintenanceEnabled})
+	c.JSON(200, updated)
 }

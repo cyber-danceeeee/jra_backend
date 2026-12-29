@@ -20,9 +20,17 @@ func siteStatus(c *gin.Context) {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "site status unavailable"})
 		return
 	}
+	var channels struct {
+		CentralEnabled bool `json:"centralEnabled"`
+		LocalEnabled   bool `json:"localEnabled"`
+	}
+	if err := db(c).Raw("SELECT central_enabled, local_enabled FROM jra_racing_channels WHERE id = 1 AND deleted_at IS NULL").Scan(&channels).Error; err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "site status unavailable"})
+		return
+	}
 	c.Header("Cache-Control", "no-store")
 	c.Header("X-JRA-Config-Source", "nacos")
-	c.JSON(http.StatusOK, gin.H{"maintenanceEnabled": enabled})
+	c.JSON(http.StatusOK, gin.H{"maintenanceEnabled": enabled, "centralEnabled": channels.CentralEnabled, "localEnabled": channels.LocalEnabled})
 }
 
 func requireSiteAvailable() gin.HandlerFunc {
@@ -34,6 +42,23 @@ func requireSiteAvailable() gin.HandlerFunc {
 		}
 		if enabled {
 			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "ただいまの時間は投票受付時間外です。", "maintenanceEnabled": true})
+			return
+		}
+		c.Next()
+	}
+}
+
+func requireCentralBetting() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var row struct {
+			CentralEnabled bool
+		}
+		if err := db(c).Raw("SELECT central_enabled FROM jra_racing_channels WHERE id=1 AND deleted_at IS NULL").Scan(&row).Error; err != nil {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "betting status unavailable"})
+			return
+		}
+		if !row.CentralEnabled {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "中央競馬の投票受付時間外です。"})
 			return
 		}
 		c.Next()
