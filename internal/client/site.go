@@ -64,3 +64,14 @@ func requireCentralBetting() gin.HandlerFunc {
 		c.Next()
 	}
 }
+
+func requireLocalBetting() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		var row struct{ LocalEnabled bool }
+		if err := db(c).Raw("SELECT local_enabled FROM jra_racing_channels WHERE id=1 AND deleted_at IS NULL").Scan(&row).Error; err != nil || !row.LocalEnabled {
+			c.AbortWithStatusJSON(http.StatusServiceUnavailable, gin.H{"error": "地方競馬の投票受付時間外です。"})
+			return
+		}
+		c.Next()
+	}
+}

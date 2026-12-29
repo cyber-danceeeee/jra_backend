@@ -19,6 +19,7 @@ func Register(group *gin.RouterGroup) {
 	client.POST("/odds/query", requireCentralBetting(), oddsQuery)
 	client.POST("/bets/regular/quote", requireCentralBetting(), quoteRegular)
 	client.POST("/bets/regular/submit", requireCentralBetting(), submitRegular)
+	client.POST("/bets/local/submit", requireLocalBetting(), submitLocal)
 	client.POST("/bets/odds/quote", requireCentralBetting(), quoteOdds)
 	client.POST("/bets/win5/quote", requireCentralBetting(), quoteWin5)
 	client.GET("/inquiry", inquiry)

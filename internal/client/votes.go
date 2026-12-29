@@ -24,8 +24,9 @@ type regularItem struct {
 	Units int    `json:"units"`
 }
 type regularVote struct {
-	ClientRequestID string        `json:"clientRequestId"`
-	Items           []regularItem `json:"items"`
+	ClientRequestID   string        `json:"clientRequestId"`
+	Items             []regularItem `json:"items"`
+	ConfirmedTotalYen int           `json:"confirmedTotalYen"`
 }
 type regularQuote struct {
 	RaceID   uint64        `json:"raceId"`
@@ -41,7 +42,8 @@ func validateRegular(c *gin.Context, request regularVote) (regularQuote, error) 
 		return regularQuote{}, errors.New("select 1 to 50 vote items")
 	}
 	var raceID uint64
-	if err := db(c).Raw("SELECT id FROM jra_races WHERE name = ? AND status = 'demo' AND deleted_at IS NULL LIMIT 1", "有馬記念(GI)").Scan(&raceID).Error; err != nil || raceID == 0 {
+	raceName := "有馬記念(GI)"
+	if err := db(c).Raw("SELECT id FROM jra_races WHERE name = ? AND status = 'demo' AND deleted_at IS NULL LIMIT 1", raceName).Scan(&raceID).Error; err != nil || raceID == 0 {
 		return regularQuote{}, errors.New("demo race unavailable; import database/002_demo_seed.sql")
 	}
 	var runners []int
@@ -91,7 +93,10 @@ func quoteRegular(c *gin.Context) {
 	c.JSON(http.StatusOK, quote)
 }
 
-func submitRegular(c *gin.Context) {
+func submitRegular(c *gin.Context) { submitBet(c) }
+func submitLocal(c *gin.Context)   { submitLocalVote(c) }
+
+func submitBet(c *gin.Context) {
 	userID := currentUserID(c)
 	var request regularVote
 	if err := c.ShouldBindJSON(&request); err != nil || !requestIDPattern.MatchString(request.ClientRequestID) {
