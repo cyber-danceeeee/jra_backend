@@ -1,6 +1,7 @@
 package client
 
 import (
+	"jra/internal/maintenance"
 	"net/http"
 
 	"github.com/gin-gonic/gin"
@@ -28,9 +29,16 @@ func siteStatus(c *gin.Context) {
 		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "site status unavailable"})
 		return
 	}
+	var notice struct {
+		MaintenanceNoticeHTML string `gorm:"column:maintenance_notice_html"`
+	}
+	if err := db(c).Raw("SELECT COALESCE(maintenance_notice_html, '') AS maintenance_notice_html FROM jra_site_settings WHERE id = 1 AND deleted_at IS NULL").Scan(&notice).Error; err != nil {
+		c.JSON(http.StatusServiceUnavailable, gin.H{"error": "site status unavailable"})
+		return
+	}
 	c.Header("Cache-Control", "no-store")
 	c.Header("X-JRA-Config-Source", "nacos")
-	c.JSON(http.StatusOK, gin.H{"maintenanceEnabled": enabled, "centralEnabled": channels.CentralEnabled, "localEnabled": channels.LocalEnabled})
+	c.JSON(http.StatusOK, gin.H{"maintenanceEnabled": enabled, "centralEnabled": channels.CentralEnabled, "localEnabled": channels.LocalEnabled, "maintenanceNoticeHtml": maintenance.SanitizeNotice(notice.MaintenanceNoticeHTML)})
 }
 
 func requireSiteAvailable() gin.HandlerFunc {

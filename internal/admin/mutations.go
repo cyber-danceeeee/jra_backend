@@ -14,6 +14,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"golang.org/x/crypto/bcrypt"
 	"gorm.io/gorm"
+	"jra/internal/maintenance"
 	"jra/internal/wallet"
 )
 
@@ -387,32 +388,45 @@ func selectRacingChannel(central, local bool, requestedCentral, requestedLocal *
 
 func updateSettings(c *gin.Context) {
 	var input struct {
-		MaintenanceEnabled *bool `json:"maintenanceEnabled"`
-		CentralEnabled     *bool `json:"centralEnabled"`
-		LocalEnabled       *bool `json:"localEnabled"`
+		MaintenanceEnabled    *bool   `json:"maintenanceEnabled"`
+		MaintenanceNoticeHTML *string `json:"maintenanceNoticeHtml"`
+		CentralEnabled        *bool   `json:"centralEnabled"`
+		LocalEnabled          *bool   `json:"localEnabled"`
 	}
-	if c.ShouldBindJSON(&input) != nil || (input.MaintenanceEnabled == nil && input.CentralEnabled == nil && input.LocalEnabled == nil) {
+	if c.ShouldBindJSON(&input) != nil || (input.MaintenanceEnabled == nil && input.MaintenanceNoticeHTML == nil && input.CentralEnabled == nil && input.LocalEnabled == nil) {
 		fail(c, 400, "設定資料無效")
 		return
 	}
+	if input.MaintenanceNoticeHTML != nil {
+		if len(*input.MaintenanceNoticeHTML) > maintenance.MaxNoticeBytes {
+			fail(c, 400, "維護公告內容過長")
+			return
+		}
+		clean := maintenance.SanitizeNotice(*input.MaintenanceNoticeHTML)
+		input.MaintenanceNoticeHTML = &clean
+	}
 	var updated struct {
-		MaintenanceEnabled bool `json:"maintenanceEnabled"`
-		CentralEnabled     bool `json:"centralEnabled"`
-		LocalEnabled       bool `json:"localEnabled"`
+		MaintenanceEnabled    bool   `json:"maintenanceEnabled"`
+		MaintenanceNoticeHTML string `json:"maintenanceNoticeHtml" gorm:"column:maintenance_notice_html"`
+		CentralEnabled        bool   `json:"centralEnabled"`
+		LocalEnabled          bool   `json:"localEnabled"`
 	}
 	err := db(c).Transaction(func(tx *gorm.DB) error {
-		if err := tx.Raw("SELECT s.maintenance_enabled, r.central_enabled, r.local_enabled FROM jra_site_settings s JOIN jra_racing_channels r ON r.id=1 AND r.deleted_at IS NULL WHERE s.id=1 AND s.deleted_at IS NULL FOR UPDATE").Scan(&updated).Error; err != nil {
+		if err := tx.Raw("SELECT s.maintenance_enabled, COALESCE(s.maintenance_notice_html, '') AS maintenance_notice_html, r.central_enabled, r.local_enabled FROM jra_site_settings s JOIN jra_racing_channels r ON r.id=1 AND r.deleted_at IS NULL WHERE s.id=1 AND s.deleted_at IS NULL FOR UPDATE").Scan(&updated).Error; err != nil {
 			return err
 		}
 		if input.MaintenanceEnabled != nil {
 			updated.MaintenanceEnabled = *input.MaintenanceEnabled
+		}
+		if input.MaintenanceNoticeHTML != nil {
+			updated.MaintenanceNoticeHTML = *input.MaintenanceNoticeHTML
 		}
 		central, local, err := selectRacingChannel(updated.CentralEnabled, updated.LocalEnabled, input.CentralEnabled, input.LocalEnabled)
 		if err != nil {
 			return err
 		}
 		updated.CentralEnabled, updated.LocalEnabled = central, local
-		if err := tx.Exec("UPDATE jra_site_settings SET maintenance_enabled=? WHERE id=1 AND deleted_at IS NULL", updated.MaintenanceEnabled).Error; err != nil {
+		if err := tx.Exec("UPDATE jra_site_settings SET maintenance_enabled=?, maintenance_notice_html=? WHERE id=1 AND deleted_at IS NULL", updated.MaintenanceEnabled, updated.MaintenanceNoticeHTML).Error; err != nil {
 			return err
 		}
 		if err := tx.Exec("UPDATE jra_racing_channels SET central_enabled=?, local_enabled=? WHERE id=1 AND deleted_at IS NULL", updated.CentralEnabled, updated.LocalEnabled).Error; err != nil {
